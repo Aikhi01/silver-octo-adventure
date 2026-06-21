@@ -10,8 +10,9 @@
   <pre id="output"></pre>
   <script type="module">
     import { testCreateState, testSetMode, testSetGesture, testSetModeInvalid } from './state.test.js';
+    import { testGenerateHeart, testGenerateRose, testGenerateGalaxy } from './shape-generators.test.js';
     const output = document.getElementById('output');
-    const tests = [testCreateState, testSetMode, testSetGesture, testSetModeInvalid];
+    const tests = [testCreateState, testSetMode, testSetGesture, testSetModeInvalid, testGenerateHeart, testGenerateRose, testGenerateGalaxy];
     let passed = 0;
     for (const t of tests) {
       try { t(); output.innerHTML += `<div class="pass">PASS ${t.name}</div>`; passed++; }
