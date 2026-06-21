@@ -1,4 +1,5 @@
 export function generateHeart(count) {
+  if (count <= 0) return [];
   const points = [];
   for (let i = 0; i < count; i++) {
     const t = (i / count) * Math.PI * 2;
@@ -10,16 +11,18 @@ export function generateHeart(count) {
 }
 
 export function generateRose(count, petals = 5) {
+  if (count <= 0) return [];
   const points = [];
   for (let i = 0; i < count; i++) {
     const theta = (i / count) * Math.PI * 2;
     const r = 100 * Math.cos(petals * theta);
-    points.push({ x: r * Math.cos(theta), y: r * Math.sin(theta), z: 0 });
+    points.push({ x: Math.abs(r) * Math.cos(theta), y: Math.abs(r) * Math.sin(theta), z: 0 });
   }
   return points;
 }
 
 export function generateSphere(count) {
+  if (count <= 0 || count === 1) return [];
   const points = [];
   const phi = Math.PI * (3 - Math.sqrt(5));
   for (let i = 0; i < count; i++) {
@@ -36,6 +39,7 @@ export function generateSphere(count) {
 }
 
 export function generateVortex(count) {
+  if (count <= 0) return [];
   const points = [];
   for (let i = 0; i < count; i++) {
     const t = (i / count) * 10 * Math.PI;
@@ -57,10 +61,11 @@ export function generateGalaxy(pointsPerArm, arms) {
     const armT = Math.floor(i / arms) / pointsPerArm;
     const angle = armT * Math.PI * 4 + (armIndex / arms) * Math.PI * 2;
     const r = armT * 250;
+    const z = (((i * 9301 + 49297) % 233280) / 233280 - 0.5) * 40;
     points.push({
       x: r * Math.cos(angle),
       y: r * Math.sin(angle),
-      z: (Math.random() - 0.5) * 40,
+      z,
     });
   }
   return points;
