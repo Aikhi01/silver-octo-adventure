@@ -39,6 +39,9 @@ export function createState() {
       damping: 0.92,
     },
     setMode(mode) {
+      if (!Object.values(MODES).includes(mode)) {
+        throw new Error(`Invalid mode: ${mode}`);
+      }
       this.mode = mode;
     },
     setGesture(gesture) {

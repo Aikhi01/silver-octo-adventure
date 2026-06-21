@@ -8,15 +8,16 @@
 <body>
   <h1>Test Runner</h1>
   <pre id="output"></pre>
-  <script type="module" src="./test-utils.js"></script>
   <script type="module">
-    import { testCreateState, testSetMode } from './state.test.js';
+    import { testCreateState, testSetMode, testSetGesture, testSetModeInvalid } from './state.test.js';
     const output = document.getElementById('output');
-    const tests = [testCreateState, testSetMode];
+    const tests = [testCreateState, testSetMode, testSetGesture, testSetModeInvalid];
+    let passed = 0;
     for (const t of tests) {
-      try { t(); output.innerHTML += `<div class="pass">PASS ${t.name}</div>`; }
+      try { t(); output.innerHTML += `<div class="pass">PASS ${t.name}</div>`; passed++; }
       catch (e) { output.innerHTML += `<div class="fail">FAIL ${t.name}: ${e.message}</div>`; }
     }
+    output.innerHTML += `<div>${passed}/${tests.length} tests passed</div>`;
   </script>
 </body>
 </html>
