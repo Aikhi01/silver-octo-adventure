@@ -9,5 +9,14 @@
   <h1>Test Runner</h1>
   <pre id="output"></pre>
   <script type="module" src="./test-utils.js"></script>
+  <script type="module">
+    import { testCreateState, testSetMode } from './state.test.js';
+    const output = document.getElementById('output');
+    const tests = [testCreateState, testSetMode];
+    for (const t of tests) {
+      try { t(); output.innerHTML += `<div class="pass">PASS ${t.name}</div>`; }
+      catch (e) { output.innerHTML += `<div class="fail">FAIL ${t.name}: ${e.message}</div>`; }
+    }
+  </script>
 </body>
 </html>
