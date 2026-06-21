@@ -11,9 +11,9 @@
   <script type="module">
     import { testCreateState, testSetMode, testSetGesture, testSetModeInvalid } from './state.test.js';
     import { testGenerateHeart, testGenerateHeartEdgeCases, testGenerateRose, testGenerateSphere, testGenerateSphereEdgeCases, testGenerateVortex, testGenerateDove, testGenerateGalaxy } from './shape-generators.test.js';
-    import { testComputeAttraction, testComputeDamping } from './forces.test.js';
+    import { testComputeAttraction, testInactiveGesture, testOutOfRadius, testActiveAttraction, testComputeDamping, testIntegrate, testDampingEdgeCases } from './forces.test.js';
     const output = document.getElementById('output');
-    const tests = [testCreateState, testSetMode, testSetGesture, testSetModeInvalid, testGenerateHeart, testGenerateHeartEdgeCases, testGenerateRose, testGenerateSphere, testGenerateSphereEdgeCases, testGenerateVortex, testGenerateDove, testGenerateGalaxy, testComputeAttraction, testComputeDamping];
+    const tests = [testCreateState, testSetMode, testSetGesture, testSetModeInvalid, testGenerateHeart, testGenerateHeartEdgeCases, testGenerateRose, testGenerateSphere, testGenerateSphereEdgeCases, testGenerateVortex, testGenerateDove, testGenerateGalaxy, testComputeAttraction, testInactiveGesture, testOutOfRadius, testActiveAttraction, testComputeDamping, testIntegrate, testDampingEdgeCases];
     let passed = 0;
     for (const t of tests) {
       try { t(); output.innerHTML += `<div class="pass">PASS ${t.name}</div>`; passed++; }
