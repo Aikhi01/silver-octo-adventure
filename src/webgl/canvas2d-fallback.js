@@ -1,15 +1,23 @@
 export function createCanvas2DFallback(canvas) {
+  if (!canvas) {
+    throw new TypeError('Expected canvas element');
+  }
   const ctx = canvas.getContext('2d');
+  let currentDpr = 1;
   return {
     resize() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      currentDpr = dpr;
       canvas.width = Math.floor(canvas.clientWidth * dpr);
       canvas.height = Math.floor(canvas.clientHeight * dpr);
-      ctx.scale(dpr, dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     },
     render(particles) {
+      if (!particles || !Array.isArray(particles)) {
+        throw new TypeError('Expected array of particles');
+      }
       ctx.fillStyle = 'rgba(0,0,0,0.3)';
-      ctx.fillRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+      ctx.fillRect(0, 0, canvas.width / currentDpr, canvas.height / currentDpr);
       const cx = canvas.clientWidth / 2;
       const cy = canvas.clientHeight / 2;
       for (const p of particles) {
