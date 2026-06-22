@@ -13,6 +13,9 @@ export function loadImageFromFile(file) {
 }
 
 export function imageToCanvas(img, maxPixels = 1920 * 1080) {
+  if (img.src && (img.naturalWidth === 0 || img.naturalHeight === 0)) {
+    throw new Error('Image not loaded');
+  }
   const canvas = document.createElement('canvas');
   let { width, height } = img;
   const ratio = (width * height) / maxPixels;
@@ -33,6 +36,6 @@ export function setupDragDrop(element, onDrop) {
   element.addEventListener('drop', (e) => {
     e.preventDefault();
     const file = e.dataTransfer.files[0];
-    if (file) onDrop(file);
+    if (file && file.type.startsWith('image/')) onDrop(file);
   });
 }
