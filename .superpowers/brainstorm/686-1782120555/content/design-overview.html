@@ -1,0 +1,78 @@
+<div class="section">
+  <h2>粒子交互宇宙 — 继续设计方案</h2>
+  <p class="subtitle">基于现有计划 Task 6-16，采用单任务 TDD 逐步推进</p>
+</div>
+
+<div class="section">
+  <h3>架构概览</h3>
+  <div class="mockup">
+    <div class="mockup-body" style="font-family:monospace;white-space:pre">
+输入层：MediaPipe Hands / 鼠标 / 触摸
+        ↓
+主循环：main.js — 手势 → 模式 → 目标点 → 物理更新 → 渲染
+        ↓
+粒子系统：particle-system.js + transitions.js
+        ↓
+物理：forces.js（吸引、阻尼、积分）
+        ↓
+渲染：WebGL renderer.js / Canvas2D fallback
+        ↑
+形状/图片：shape-generators.js + image-sampler.js + image-loader.js
+        ↑
+状态：state.js + config.js
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>剩余任务队列（Task 6-16）</h3>
+  <ol>
+    <li><strong>Task 6</strong> 图片加载器（loadImageFromFile、imageToCanvas、拖放）</li>
+    <li><strong>Task 7</strong> 粒子系统与过渡动画（创建、resize、setTargets、lerp/easeOutElastic）</li>
+    <li><strong>Task 8</strong> WebGL 渲染器与着色器</li>
+    <li><strong>Task 9</strong> 输入管理器与鼠标/触摸回退</li>
+    <li><strong>Task 10</strong> MediaPipe 手势检测</li>
+    <li><strong>Task 11</strong> UI 控制面板与手势提示</li>
+    <li><strong>Task 12</strong> 主应用循环与样例图片集成</li>
+    <li><strong>Task 13</strong> 鸽子形状优化</li>
+    <li><strong>Task 14</strong> Canvas2D 降级方案</li>
+    <li><strong>Task 15</strong> 拖尾光效与视觉增强</li>
+    <li><strong>Task 16</strong> 最终集成与手动测试</li>
+  </ol>
+</div>
+
+<div class="section">
+  <h3>数据流</h3>
+  <p>手势输入 → state.gesture → applyModeFromGesture → state.mode → state.targets[mode] → system.setTargets → 每帧 forces + integrate → renderer.render</p>
+</div>
+
+<div class="section">
+  <h3>错误处理</h3>
+  <ul>
+    <li>WebGL 初始化失败自动降级到 Canvas2D 并减少粒子数</li>
+    <li>摄像头不可用回退到鼠标/触摸</li>
+    <li>图片跨域或加载失败仅警告，不影响主循环</li>
+  </ul>
+</div>
+
+<div class="section">
+  <h3>测试策略</h3>
+  <p>每个新增模块先写失败测试，实现后通过，再提交。最终通过 test-runner.html 运行全部测试并在浏览器中手动验证。</p>
+</div>
+
+<div class="options" style="margin-top:24px">
+  <div class="option" data-choice="approve" onclick="toggleSelect(this)">
+    <div class="letter">✓</div>
+    <div class="content">
+      <h3>确认，开始实现</h3>
+      <p>按此设计从 Task 6 开始 TDD 推进</p>
+    </div>
+  </div>
+  <div class="option" data-choice="revise" onclick="toggleSelect(this)">
+    <div class="letter">✎</div>
+    <div class="content">
+      <h3>需要调整</h3>
+      <p>请在终端回复需要修改的部分</p>
+    </div>
+  </div>
+</div>

@@ -66,6 +66,12 @@ export function testGenerateDoveCount100() {
   assertEqual(points.length, 100, 'dove point count');
 }
 
+export function testGenerateDoveEdgeCases() {
+  assertEqual(generateDove(0).length, 0, 'dove count=0');
+  assertEqual(generateDove(1).length, 1, 'dove count=1');
+  assertEqual(generateDove(-5).length, 0, 'dove count=-5');
+}
+
 export function testGenerateGalaxy() {
   const points = generateGalaxy(300, 3);
   assertEqual(points.length, 900, 'galaxy point count');

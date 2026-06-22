@@ -1,5 +1,9 @@
 export function generateDove(count) {
   if (count <= 0) return [];
+  if (count === 1) return [{ x: 50, y: 0, z: 0 }];
+  const WING_START = 0.25;
+  const TAIL_START = 0.6;
+  const TAIL_END = 0.85;
   const points = [];
   for (let i = 0; i < count; i++) {
     const t = i / count;
@@ -8,11 +12,11 @@ export function generateDove(count) {
     const bodyY = 30 * Math.sin(angle);
     let x = bodyX;
     let y = bodyY;
-    if (t < 0.25) {
+    if (t < WING_START) {
       x += 30 * Math.sin(t * Math.PI * 4);
       y -= 10;
-    } else if (t > 0.6 && t < 0.85) {
-      x += 20 * Math.sin((t - 0.6) * Math.PI * 4);
+    } else if (t > TAIL_START && t < TAIL_END) {
+      x += 20 * Math.sin((t - TAIL_START) * Math.PI * 4);
       y += 15;
     }
     points.push({ x, y, z: 0 });
