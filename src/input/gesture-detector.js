@@ -15,8 +15,8 @@ export function countFingers(landmarks) {
     if (tipDist > mcpDist * 1.15) count++;
   }
   const thumbTipDist = dist(landmarks[4], wrist);
-  const thumbMcpDist = dist(landmarks[2], wrist);
-  if (thumbTipDist > thumbMcpDist * 1.15) count++;
+  const thumbIpDist = dist(landmarks[3], wrist);
+  if (thumbTipDist > thumbIpDist * 1.05) count++;
   return count;
 }
 
@@ -30,7 +30,11 @@ export function isFist(landmarks) {
     const mcpDist = dist(landmarks[mcps[i]], wrist);
     if (tipDist < mcpDist * 1.05) folded++;
   }
-  return folded >= 3;
+  // Thumb folded check
+  const thumbTipDist = dist(landmarks[4], wrist);
+  const thumbIpDist = dist(landmarks[3], wrist);
+  if (thumbTipDist < thumbIpDist * 1.05) folded++;
+  return folded >= 4;
 }
 
 export function createGestureDetector(videoElement, onResult) {
