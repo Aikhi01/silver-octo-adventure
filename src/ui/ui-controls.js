@@ -16,13 +16,30 @@ export function createUI(container, options) {
     </div>
   `;
 
-  document.getElementById('upload1').addEventListener('change', (e) => options.onUploadImage1?.(e.target.files[0]));
-  document.getElementById('upload2').addEventListener('change', (e) => options.onUploadImage2?.(e.target.files[0]));
-  document.getElementById('particleCount').addEventListener('change', (e) => options.onParticleCountChange?.(parseInt(e.target.value, 10)));
+  const upload1 = container.querySelector('#upload1');
+  const upload2 = container.querySelector('#upload2');
+  const particleCount = container.querySelector('#particleCount');
+  const modeDisplay = container.querySelector('#modeDisplay');
+  const gestureDisplay = container.querySelector('#gestureDisplay');
+  const cameraDisplay = container.querySelector('#cameraDisplay');
+
+  const onUpload1 = (e) => options.onUploadImage1?.(e.target.files[0]);
+  const onUpload2 = (e) => options.onUploadImage2?.(e.target.files[0]);
+  const onCountChange = (e) => options.onParticleCountChange?.(parseInt(e.target.value, 10));
+
+  upload1.addEventListener('change', onUpload1);
+  upload2.addEventListener('change', onUpload2);
+  particleCount.addEventListener('change', onCountChange);
 
   return {
-    setModeText(text) { document.getElementById('modeDisplay').textContent = `模式: ${text}`; },
-    setGestureText(text) { document.getElementById('gestureDisplay').textContent = `手势: ${text}`; },
-    setCameraText(text) { document.getElementById('cameraDisplay').textContent = `摄像头: ${text}`; },
+    setModeText(text) { modeDisplay.textContent = `模式: ${text}`; },
+    setGestureText(text) { gestureDisplay.textContent = `手势: ${text}`; },
+    setCameraText(text) { cameraDisplay.textContent = `摄像头: ${text}`; },
+    destroy() {
+      upload1.removeEventListener('change', onUpload1);
+      upload2.removeEventListener('change', onUpload2);
+      particleCount.removeEventListener('change', onCountChange);
+      container.innerHTML = '';
+    },
   };
 }
