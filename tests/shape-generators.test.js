@@ -61,6 +61,11 @@ export function testGenerateDove() {
   assertTrue(hasNegativeY, 'dove y range includes negative values (wings above body)');
 }
 
+export function testGenerateDoveCount100() {
+  const points = generateDove(100);
+  assertEqual(points.length, 100, 'dove point count');
+}
+
 export function testGenerateGalaxy() {
   const points = generateGalaxy(300, 3);
   assertEqual(points.length, 900, 'galaxy point count');
