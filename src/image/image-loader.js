@@ -1,4 +1,7 @@
 export function loadImageFromFile(file) {
+  if (!file || !(file instanceof Blob)) {
+    return Promise.reject(new TypeError('Expected a File or Blob'));
+  }
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = (e) => {
@@ -8,7 +11,11 @@ export function loadImageFromFile(file) {
       img.src = e.target.result;
     };
     reader.onerror = reject;
-    reader.readAsDataURL(file);
+    try {
+      reader.readAsDataURL(file);
+    } catch (error) {
+      reject(error);
+    }
   });
 }
 

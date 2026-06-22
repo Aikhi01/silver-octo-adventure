@@ -11,6 +11,19 @@ function createLoadedImage(width, height) {
   });
 }
 
+export async function testLoadImageFromFileInvalidInput() {
+  let rejected = false;
+  let errorType = null;
+  try {
+    await loadImageFromFile(null);
+  } catch (e) {
+    rejected = true;
+    errorType = e.constructor;
+  }
+  assertEqual(rejected, true, 'should reject for null input');
+  assertEqual(errorType, TypeError, 'should reject with TypeError');
+}
+
 export async function testImageToCanvas() {
   const img = await createLoadedImage(100, 50);
   const canvas = imageToCanvas(img, 5000);
