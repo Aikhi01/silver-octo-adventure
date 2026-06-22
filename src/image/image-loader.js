@@ -13,7 +13,7 @@ export function loadImageFromFile(file) {
 }
 
 export function imageToCanvas(img, maxPixels = 1920 * 1080) {
-  if (img.src && (img.naturalWidth === 0 || img.naturalHeight === 0)) {
+  if (img.naturalWidth === 0 || img.naturalHeight === 0) {
     throw new Error('Image not loaded');
   }
   const canvas = document.createElement('canvas');
