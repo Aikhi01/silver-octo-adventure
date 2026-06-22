@@ -1,5 +1,5 @@
 import { imageToCanvas, loadImageFromFile, setupDragDrop } from '../src/image/image-loader.js';
-import { assertEqual, assertTrue } from './test-utils.js';
+import { assertEqual, assertTrue } from './test-utils.js?v=2';
 
 const TINY_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 

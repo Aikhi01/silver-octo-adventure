@@ -1,6 +1,6 @@
 import { createParticleSystem } from '../src/particles/particle-system.js';
 import { lerp, easeOutElastic } from '../src/particles/transitions.js';
-import { assertEqual, assertTrue, assertApprox } from './test-utils.js';
+import { assertEqual, assertTrue, assertApprox } from './test-utils.js?v=2';
 
 export function testCreateParticleSystem() {
   const system = createParticleSystem(100);

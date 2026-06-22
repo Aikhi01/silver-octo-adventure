@@ -6,7 +6,7 @@ import {
   generateGalaxy,
 } from '../src/shapes/shape-generators.js';
 import { generateDove } from '../src/shapes/dove-path.js';
-import { assertEqual, assertTrue } from './test-utils.js';
+import { assertEqual, assertTrue } from './test-utils.js?v=2';
 
 export function testGenerateHeart() {
   const points = generateHeart(100);

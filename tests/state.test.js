@@ -1,5 +1,5 @@
 import { createState, MODES } from '../src/state.js';
-import { assertEqual, assertTrue } from './test-utils.js';
+import { assertEqual, assertTrue } from './test-utils.js?v=2';
 
 export function testCreateState() {
   const state = createState();

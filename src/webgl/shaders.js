@@ -3,7 +3,6 @@ attribute vec2 a_position;
 attribute float a_size;
 attribute vec4 a_color;
 uniform vec2 u_resolution;
-uniform float u_time;
 varying vec4 v_color;
 
 void main() {

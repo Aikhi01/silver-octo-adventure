@@ -1,5 +1,5 @@
 import { computeAttraction, computeDamping, integrate } from '../src/particles/forces.js';
-import { assertEqual, assertTrue } from './test-utils.js';
+import { assertEqual, assertTrue } from './test-utils.js?v=2';
 
 export function testComputeAttraction() {
   const particle = { x: 0, y: 0, vx: 0, vy: 0, targetX: 100, targetY: 0 };
