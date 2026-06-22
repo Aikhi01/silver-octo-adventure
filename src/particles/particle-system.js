@@ -10,17 +10,25 @@ function createParticle() {
   };
 }
 
+function isInvalidCount(count) {
+  return count <= 0 || Number.isNaN(count);
+}
+
+function addParticles(array, count) {
+  for (let i = 0; i < count; i++) {
+    array.push(createParticle());
+  }
+}
+
 export function createParticleSystem(count) {
   const particles = [];
-  if (count > 0 && !Number.isNaN(count)) {
-    for (let i = 0; i < count; i++) {
-      particles.push(createParticle());
-    }
+  if (!isInvalidCount(count)) {
+    addParticles(particles, count);
   }
   return {
     particles,
     resize(count) {
-      if (count <= 0 || Number.isNaN(count)) {
+      if (isInvalidCount(count)) {
         this.particles.length = 0;
         return;
       }
@@ -30,7 +38,7 @@ export function createParticleSystem(count) {
       this.particles.length = count;
     },
     setTargets(targets) {
-      if (targets.length === 0) return;
+      if (!targets || targets.length === 0) return;
       for (let i = 0; i < this.particles.length; i++) {
         const p = this.particles[i];
         const t = targets[i % targets.length];
