@@ -1,25 +1,43 @@
+function dist(a, b) {
+  const dx = a.x - b.x;
+  const dy = a.y - b.y;
+  return Math.sqrt(dx * dx + dy * dy);
+}
+
 export function countFingers(landmarks) {
+  const wrist = landmarks[0];
   const tips = [8, 12, 16, 20];
-  const pips = [6, 10, 14, 18];
+  const mcps = [5, 9, 13, 17];
   let count = 0;
   for (let i = 0; i < 4; i++) {
-    if (landmarks[tips[i]].y < landmarks[pips[i]].y) count++;
+    const tipDist = dist(landmarks[tips[i]], wrist);
+    const mcpDist = dist(landmarks[mcps[i]], wrist);
+    if (tipDist > mcpDist * 1.15) count++;
   }
-  if (landmarks[4].x < landmarks[3].x) count++;
+  const thumbTipDist = dist(landmarks[4], wrist);
+  const thumbMcpDist = dist(landmarks[2], wrist);
+  if (thumbTipDist > thumbMcpDist * 1.15) count++;
   return count;
 }
 
 export function isFist(landmarks) {
+  const wrist = landmarks[0];
   const tips = [8, 12, 16, 20];
   const mcps = [5, 9, 13, 17];
   let folded = 0;
   for (let i = 0; i < 4; i++) {
-    if (landmarks[tips[i]].y > landmarks[mcps[i]].y) folded++;
+    const tipDist = dist(landmarks[tips[i]], wrist);
+    const mcpDist = dist(landmarks[mcps[i]], wrist);
+    if (tipDist < mcpDist * 1.05) folded++;
   }
   return folded >= 3;
 }
 
 export function createGestureDetector(videoElement, onResult) {
+  if (typeof window.Hands !== 'function' || typeof window.Camera !== 'function') {
+    throw new Error('MediaPipe Hands or Camera not loaded');
+  }
+
   const hands = new window.Hands({
     locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`,
   });
@@ -54,6 +72,9 @@ export function createGestureDetector(videoElement, onResult) {
 
   return {
     async start() { await camera.start(); },
-    stop() { if (camera.stop) camera.stop(); },
+    stop() {
+      hands.close();
+      if (camera.stop) camera.stop();
+    },
   };
 }
