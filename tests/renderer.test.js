@@ -22,3 +22,9 @@ export function testCreateRendererWithTrailDisabled() {
   assertTrue(typeof renderer.render === 'function', 'renderer has render');
   assertTrue(typeof renderer.resize === 'function', 'renderer has resize');
 }
+
+export function testRendererTrailOption() {
+  const canvas = document.createElement('canvas');
+  const renderer = createRenderer(canvas, { trail: true });
+  assertTrue(typeof renderer.render === 'function', 'renderer supports trail option');
+}

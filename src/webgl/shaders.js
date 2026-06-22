@@ -21,7 +21,9 @@ void main() {
   vec2 coord = gl_PointCoord - vec2(0.5);
   float dist = length(coord);
   if (dist > 0.5) discard;
-  float glow = 1.0 - smoothstep(0.0, 0.5, dist);
-  gl_FragColor = vec4(v_color.rgb, v_color.a * glow);
+  float core = 1.0 - smoothstep(0.0, 0.2, dist);
+  float glow = 1.0 - smoothstep(0.2, 0.5, dist);
+  float alpha = core * 0.9 + glow * 0.4;
+  gl_FragColor = vec4(v_color.rgb * (core + glow), v_color.a * alpha);
 }
 `;
