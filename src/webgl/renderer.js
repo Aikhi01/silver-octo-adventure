@@ -1,9 +1,11 @@
-import { VERTEX_SHADER, FRAGMENT_SHADER } from './shaders.js';
+import { VERTEX_SHADER, FRAGMENT_SHADER, FULLSCREEN_VERTEX_SHADER, FULLSCREEN_FRAGMENT_SHADER } from './shaders.js';
 
 export function createRenderer(canvas, options = {}) {
   if (!canvas) throw new TypeError('Expected canvas element');
   const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
   if (!gl) throw new Error('WebGL not supported');
+
+  const trailEnabled = options.trail ?? false;
 
   function createShader(type, source) {
     const shader = gl.createShader(type);
@@ -16,13 +18,18 @@ export function createRenderer(canvas, options = {}) {
     return shader;
   }
 
-  const program = gl.createProgram();
-  gl.attachShader(program, createShader(gl.VERTEX_SHADER, VERTEX_SHADER));
-  gl.attachShader(program, createShader(gl.FRAGMENT_SHADER, FRAGMENT_SHADER));
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    throw new Error(`Program link failed: ${gl.getProgramInfoLog(program)}`);
+  function createProgram(vsSource, fsSource) {
+    const prog = gl.createProgram();
+    gl.attachShader(prog, createShader(gl.VERTEX_SHADER, vsSource));
+    gl.attachShader(prog, createShader(gl.FRAGMENT_SHADER, fsSource));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      throw new Error(`Program link failed: ${gl.getProgramInfoLog(prog)}`);
+    }
+    return prog;
   }
+
+  const program = createProgram(VERTEX_SHADER, FRAGMENT_SHADER);
 
   const aPosition = gl.getAttribLocation(program, 'a_position');
   const aSize = gl.getAttribLocation(program, 'a_size');
@@ -37,7 +44,103 @@ export function createRenderer(canvas, options = {}) {
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
   let maxCount = 0;
-  let positions, sizes, colors;
+  let positions = new Float32Array(0);
+  let sizes = new Float32Array(0);
+  let colors = new Float32Array(0);
+
+  // FBO trail resources
+  let fboA = null;
+  let fboB = null;
+  let readFbo = null;
+  let writeFbo = null;
+  let fboWidth = 0;
+  let fboHeight = 0;
+  let fullscreenProgram = null;
+  let fullscreenAPosition = -1;
+  let fullscreenUResolution = null;
+  let fullscreenUTexture = null;
+  let fullscreenUOpacity = null;
+  let fullscreenBuffer = null;
+
+  function createFbo(w, h) {
+    const texture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+    const fbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+    return { fbo, texture, width: w, height: h };
+  }
+
+  function ensureFbos() {
+    const w = canvas.width;
+    const h = canvas.height;
+    if (w === 0 || h === 0) return false;
+    if (fboWidth === w && fboHeight === h) return true;
+
+    if (fboA) {
+      gl.deleteFramebuffer(fboA.fbo);
+      gl.deleteTexture(fboA.texture);
+      gl.deleteFramebuffer(fboB.fbo);
+      gl.deleteTexture(fboB.texture);
+    }
+
+    fboA = createFbo(w, h);
+    fboB = createFbo(w, h);
+    readFbo = fboA;
+    writeFbo = fboB;
+    fboWidth = w;
+    fboHeight = h;
+
+    if (!fullscreenProgram) {
+      fullscreenProgram = createProgram(FULLSCREEN_VERTEX_SHADER, FULLSCREEN_FRAGMENT_SHADER);
+      fullscreenAPosition = gl.getAttribLocation(fullscreenProgram, 'a_position');
+      fullscreenUResolution = gl.getUniformLocation(fullscreenProgram, 'u_resolution');
+      fullscreenUTexture = gl.getUniformLocation(fullscreenProgram, 'u_texture');
+      fullscreenUOpacity = gl.getUniformLocation(fullscreenProgram, 'u_opacity');
+      fullscreenBuffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, fullscreenBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+        -1, -1,
+         1, -1,
+        -1,  1,
+        -1,  1,
+         1, -1,
+         1,  1,
+      ]), gl.STATIC_DRAW);
+    }
+    return true;
+  }
+
+  function drawFullscreenQuad(prog, aPos, uRes, uTex, tex, opacity) {
+    gl.useProgram(prog);
+    gl.uniform2f(uRes, canvas.width, canvas.height);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.uniform1i(uTex, 0);
+    if (fullscreenUOpacity !== null) {
+      gl.uniform1f(fullscreenUOpacity, opacity);
+    }
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, fullscreenBuffer);
+    gl.enableVertexAttribArray(aPos);
+    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    gl.disableVertexAttribArray(aPos);
+  }
+
+  function swapFbos() {
+    const tmp = readFbo;
+    readFbo = writeFbo;
+    writeFbo = tmp;
+  }
 
   return {
     resize() {
@@ -51,13 +154,6 @@ export function createRenderer(canvas, options = {}) {
       if (!particles || !Array.isArray(particles)) {
         throw new TypeError('Expected array of particles');
       }
-      const trail = options.trail ?? false;
-      if (trail) {
-        gl.clearColor(0, 0, 0, 0.15);
-      } else {
-        gl.clearColor(0, 0, 0, 1);
-      }
-      gl.clear(gl.COLOR_BUFFER_BIT);
 
       const count = particles.length;
       if (count > maxCount) {
@@ -67,10 +163,13 @@ export function createRenderer(canvas, options = {}) {
         colors = new Float32Array(maxCount * 4);
       }
 
+      const logicalWidth = canvas.clientWidth;
+      const logicalHeight = canvas.clientHeight;
+
       for (let i = 0; i < count; i++) {
         const p = particles[i];
-        positions[i * 2] = p.x + canvas.clientWidth / 2;
-        positions[i * 2 + 1] = p.y + canvas.clientHeight / 2;
+        positions[i * 2] = p.x + logicalWidth / 2;
+        positions[i * 2 + 1] = p.y + logicalHeight / 2;
         sizes[i] = p.size;
         colors[i * 4] = p.r;
         colors[i * 4 + 1] = p.g;
@@ -78,25 +177,81 @@ export function createRenderer(canvas, options = {}) {
         colors[i * 4 + 3] = p.a;
       }
 
-      gl.useProgram(program);
-      gl.uniform2f(uResolution, canvas.width, canvas.height);
+      if (trailEnabled) {
+        if (!ensureFbos()) {
+          return;
+        }
 
-      gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
-      gl.bufferSubData(gl.ARRAY_BUFFER, 0, positions.subarray(0, count * 2));
-      gl.enableVertexAttribArray(aPosition);
-      gl.vertexAttribPointer(aPosition, 2, gl.FLOAT, false, 0, 0);
+        // Fade pass: draw previous frame into write FBO with low alpha
+        gl.bindFramebuffer(gl.FRAMEBUFFER, writeFbo.fbo);
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
 
-      gl.bindBuffer(gl.ARRAY_BUFFER, sizeBuffer);
-      gl.bufferSubData(gl.ARRAY_BUFFER, 0, sizes.subarray(0, count));
-      gl.enableVertexAttribArray(aSize);
-      gl.vertexAttribPointer(aSize, 1, gl.FLOAT, false, 0, 0);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
-      gl.bindBuffer(gl.ARRAY_BUFFER, colorBuffer);
-      gl.bufferSubData(gl.ARRAY_BUFFER, 0, colors.subarray(0, count * 4));
-      gl.enableVertexAttribArray(aColor);
-      gl.vertexAttribPointer(aColor, 4, gl.FLOAT, false, 0, 0);
+        // Draw fullscreen quad with previous texture at fade opacity
+        drawFullscreenQuad(fullscreenProgram, fullscreenAPosition, fullscreenUResolution, fullscreenUTexture, readFbo.texture, 0.85);
 
-      gl.drawArrays(gl.POINTS, 0, count);
+        // Draw particles on top of the faded frame
+        gl.useProgram(program);
+        gl.uniform2f(uResolution, logicalWidth, logicalHeight);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER, positions.subarray(0, count * 2), gl.DYNAMIC_DRAW);
+        gl.enableVertexAttribArray(aPosition);
+        gl.vertexAttribPointer(aPosition, 2, gl.FLOAT, false, 0, 0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, sizeBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER, sizes.subarray(0, count), gl.DYNAMIC_DRAW);
+        gl.enableVertexAttribArray(aSize);
+        gl.vertexAttribPointer(aSize, 1, gl.FLOAT, false, 0, 0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, colorBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER, colors.subarray(0, count * 4), gl.DYNAMIC_DRAW);
+        gl.enableVertexAttribArray(aColor);
+        gl.vertexAttribPointer(aColor, 4, gl.FLOAT, false, 0, 0);
+
+        gl.drawArrays(gl.POINTS, 0, count);
+
+        // Unbind FBO and draw full-screen quad to canvas using write FBO texture
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.clearColor(0, 0, 0, 1);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+
+        gl.blendFunc(gl.ONE, gl.ZERO); // Replace canvas content
+        drawFullscreenQuad(fullscreenProgram, fullscreenAPosition, fullscreenUResolution, fullscreenUTexture, writeFbo.texture, 1.0);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+        swapFbos();
+      } else {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.clearColor(0, 0, 0, 1);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+
+        gl.useProgram(program);
+        gl.uniform2f(uResolution, logicalWidth, logicalHeight);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER, positions.subarray(0, count * 2), gl.DYNAMIC_DRAW);
+        gl.enableVertexAttribArray(aPosition);
+        gl.vertexAttribPointer(aPosition, 2, gl.FLOAT, false, 0, 0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, sizeBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER, sizes.subarray(0, count), gl.DYNAMIC_DRAW);
+        gl.enableVertexAttribArray(aSize);
+        gl.vertexAttribPointer(aSize, 1, gl.FLOAT, false, 0, 0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, colorBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER, colors.subarray(0, count * 4), gl.DYNAMIC_DRAW);
+        gl.enableVertexAttribArray(aColor);
+        gl.vertexAttribPointer(aColor, 4, gl.FLOAT, false, 0, 0);
+
+        gl.drawArrays(gl.POINTS, 0, count);
+      }
     },
   };
 }
