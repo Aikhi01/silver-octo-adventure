@@ -1,4 +1,5 @@
 import { createParticleSystem } from '../src/particles/particle-system.js';
+import { lerp, easeOutElastic } from '../src/particles/transitions.js';
 import { assertEqual, assertTrue, assertApprox } from './test-utils.js';
 
 export function testCreateParticleSystem() {
@@ -17,6 +18,13 @@ export function testCreateParticleSystemZero() {
 export function testCreateParticleSystemNegative() {
   const system = createParticleSystem(-5);
   assertEqual(system.particles.length, 0, 'negative count');
+  assertTrue(typeof system.resize === 'function', 'has resize');
+  assertTrue(typeof system.setTargets === 'function', 'has setTargets');
+}
+
+export function testCreateParticleSystemNaN() {
+  const system = createParticleSystem(NaN);
+  assertEqual(system.particles.length, 0, 'NaN count');
   assertTrue(typeof system.resize === 'function', 'has resize');
   assertTrue(typeof system.setTargets === 'function', 'has setTargets');
 }
@@ -58,4 +66,25 @@ export function testResize() {
   assertEqual(system.particles.length, 10, 'resize up');
   system.resize(3);
   assertEqual(system.particles.length, 3, 'resize down');
+}
+
+export function testResizeToZero() {
+  const system = createParticleSystem(5);
+  system.resize(0);
+  assertEqual(system.particles.length, 0, 'resize to zero');
+}
+
+export function testResizeNegative() {
+  const system = createParticleSystem(5);
+  system.resize(-3);
+  assertEqual(system.particles.length, 0, 'resize negative');
+}
+
+export function testLerp() {
+  assertEqual(lerp(0, 10, 0.5), 5, 'lerp midpoint');
+}
+
+export function testEaseOutElastic() {
+  assertEqual(easeOutElastic(0), 0, 'easeOutElastic at 0');
+  assertEqual(easeOutElastic(1), 1, 'easeOutElastic at 1');
 }
