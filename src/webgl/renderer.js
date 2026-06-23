@@ -60,6 +60,7 @@ export function createRenderer(canvas, options = {}) {
   let fullscreenUResolution = null;
   let fullscreenUTexture = null;
   let fullscreenUOpacity = null;
+  let fullscreenUDpr = null;
   let fullscreenBuffer = null;
 
   function createFbo(w, h) {
@@ -105,6 +106,7 @@ export function createRenderer(canvas, options = {}) {
       fullscreenUResolution = gl.getUniformLocation(fullscreenProgram, 'u_resolution');
       fullscreenUTexture = gl.getUniformLocation(fullscreenProgram, 'u_texture');
       fullscreenUOpacity = gl.getUniformLocation(fullscreenProgram, 'u_opacity');
+      fullscreenUDpr = gl.getUniformLocation(fullscreenProgram, 'u_dpr');
       fullscreenBuffer = gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER, fullscreenBuffer);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
@@ -119,15 +121,15 @@ export function createRenderer(canvas, options = {}) {
     return true;
   }
 
-  function drawFullscreenQuad(prog, aPos, uRes, uTex, tex, opacity) {
+  function drawFullscreenQuad(prog, aPos, uRes, uTex, uOpacity, tex, opacity) {
+    const dpr = canvas.width / canvas.clientWidth || 1;
     gl.useProgram(prog);
-    gl.uniform2f(uRes, canvas.width, canvas.height);
+    gl.uniform2f(uRes, canvas.clientWidth, canvas.clientHeight);
+    gl.uniform1f(fullscreenUDpr, dpr);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.uniform1i(uTex, 0);
-    if (fullscreenUOpacity !== null) {
-      gl.uniform1f(fullscreenUOpacity, opacity);
-    }
+    gl.uniform1f(uOpacity, opacity);
 
     gl.bindBuffer(gl.ARRAY_BUFFER, fullscreenBuffer);
     gl.enableVertexAttribArray(aPos);
@@ -143,6 +145,15 @@ export function createRenderer(canvas, options = {}) {
   }
 
   return {
+    getTrailState() {
+      if (!trailEnabled) return { enabled: false };
+      return {
+        enabled: true,
+        fboSize: { width: fboWidth, height: fboHeight },
+        readFboIndex: readFbo === fboA ? 0 : 1,
+        writeFboIndex: writeFbo === fboA ? 0 : 1,
+      };
+    },
     resize() {
       if (canvas.clientWidth === 0 || canvas.clientHeight === 0) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -192,7 +203,7 @@ export function createRenderer(canvas, options = {}) {
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
         // Draw fullscreen quad with previous texture at fade opacity
-        drawFullscreenQuad(fullscreenProgram, fullscreenAPosition, fullscreenUResolution, fullscreenUTexture, readFbo.texture, 0.85);
+        drawFullscreenQuad(fullscreenProgram, fullscreenAPosition, fullscreenUResolution, fullscreenUTexture, fullscreenUOpacity, readFbo.texture, 0.85);
 
         // Draw particles on top of the faded frame
         gl.useProgram(program);
@@ -222,7 +233,7 @@ export function createRenderer(canvas, options = {}) {
         gl.clear(gl.COLOR_BUFFER_BIT);
 
         gl.blendFunc(gl.ONE, gl.ZERO); // Replace canvas content
-        drawFullscreenQuad(fullscreenProgram, fullscreenAPosition, fullscreenUResolution, fullscreenUTexture, writeFbo.texture, 1.0);
+        drawFullscreenQuad(fullscreenProgram, fullscreenAPosition, fullscreenUResolution, fullscreenUTexture, fullscreenUOpacity, writeFbo.texture, 1.0);
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
         swapFbos();

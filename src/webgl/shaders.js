@@ -40,10 +40,11 @@ export const FULLSCREEN_FRAGMENT_SHADER = `
 precision mediump float;
 uniform sampler2D u_texture;
 uniform vec2 u_resolution;
+uniform float u_dpr;
 uniform float u_opacity;
 
 void main() {
-  vec2 uv = gl_FragCoord.xy / u_resolution;
+  vec2 uv = (gl_FragCoord.xy / u_dpr) / u_resolution;
   vec4 color = texture2D(u_texture, uv);
   gl_FragColor = vec4(color.rgb, color.a * u_opacity);
 }
