@@ -121,17 +121,17 @@ export function createRenderer(canvas, options = {}) {
     return true;
   }
 
-  function drawFullscreenQuad(prog, aPos, uRes, uTex, uOpacity, tex, opacity) {
+  function drawFullscreenQuad(prog, aPos, buffer, uRes, uTex, uOpacity, uDpr, tex, opacity) {
     const dpr = canvas.width / canvas.clientWidth || 1;
     gl.useProgram(prog);
     gl.uniform2f(uRes, canvas.clientWidth, canvas.clientHeight);
-    gl.uniform1f(fullscreenUDpr, dpr);
+    gl.uniform1f(uDpr, dpr);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.uniform1i(uTex, 0);
     gl.uniform1f(uOpacity, opacity);
 
-    gl.bindBuffer(gl.ARRAY_BUFFER, fullscreenBuffer);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.enableVertexAttribArray(aPos);
     gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
@@ -203,7 +203,7 @@ export function createRenderer(canvas, options = {}) {
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
         // Draw fullscreen quad with previous texture at fade opacity
-        drawFullscreenQuad(fullscreenProgram, fullscreenAPosition, fullscreenUResolution, fullscreenUTexture, fullscreenUOpacity, readFbo.texture, 0.85);
+        drawFullscreenQuad(fullscreenProgram, fullscreenAPosition, fullscreenBuffer, fullscreenUResolution, fullscreenUTexture, fullscreenUOpacity, fullscreenUDpr, readFbo.texture, 0.85);
 
         // Draw particles on top of the faded frame
         gl.useProgram(program);
@@ -233,7 +233,7 @@ export function createRenderer(canvas, options = {}) {
         gl.clear(gl.COLOR_BUFFER_BIT);
 
         gl.blendFunc(gl.ONE, gl.ZERO); // Replace canvas content
-        drawFullscreenQuad(fullscreenProgram, fullscreenAPosition, fullscreenUResolution, fullscreenUTexture, fullscreenUOpacity, writeFbo.texture, 1.0);
+        drawFullscreenQuad(fullscreenProgram, fullscreenAPosition, fullscreenBuffer, fullscreenUResolution, fullscreenUTexture, fullscreenUOpacity, fullscreenUDpr, writeFbo.texture, 1.0);
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
         swapFbos();
